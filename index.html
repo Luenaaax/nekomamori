@@ -1,0 +1,1571 @@
+<!doctype html>
+<!--
+Created using JS Bin
+http://jsbin.com
+
+Copyright (c) 2026 by anonymous (http://jsbin.com/luhipeyiso/1/edit)
+
+Released under the MIT license: http://jsbin.mit-license.org
+-->
+<meta name="robots" content="noindex">
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>桜 ねこ守り・互動 3D 櫻花貓御守</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@900&family=Noto+Serif+TC:wght@700;900&family=LXGW+WenKai+TC:wght@700&family=Huninn&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light;
+    --sakura-pink: #f4a9c0;
+    --sakura-deep: #7a2150;
+    --omamori-clip: polygon(25% 0%, 75% 0%, 100% 15.5%, 100% 96.5%, 96.5% 100%, 3.5% 100%, 0% 96.5%, 0% 15.5%);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Huninn", "Noto Sans TC", sans-serif;
+    touch-action: none;
+    background: #fff7fa;
+  }
+
+  /* ==================== 1. 明亮夢幻日光舞台背景 ==================== */
+  #stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1500px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 22% 20%, rgba(255, 214, 232, 0.85) 0%, transparent 48%),
+      radial-gradient(circle at 80% 25%, rgba(219, 238, 255, 0.85) 0%, transparent 50%),
+      radial-gradient(circle at 50% 82%, rgba(255, 226, 238, 0.9) 0%, transparent 55%),
+      linear-gradient(160deg, #fff9fb 0%, #ffeef5 48%, #f1f7ff 100%);
+  }
+
+  /* 背景漂浮的柔焦花瓣與蕾絲光斑 */
+  #bg-petals {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    overflow: hidden;
+  }
+  .bg-petal {
+    position: absolute;
+    top: -6%;
+    opacity: 0.65;
+    animation: bgFloat linear infinite;
+    filter: drop-shadow(0 4px 8px rgba(218, 118, 156, 0.18));
+  }
+  @keyframes bgFloat {
+    0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    50% { transform: translate3d(-24px, 52vh, 0) rotate(190deg); }
+    100% { transform: translate3d(12px, 112vh, 0) rotate(380deg); }
+  }
+
+  /* 頂部毛玻璃操作提示微標 */
+  .hint-pill {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top, 14px));
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(244, 169, 192, 0.55);
+    box-shadow: 0 6px 20px rgba(180, 92, 130, 0.12);
+    color: #8c355d;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 30;
+  }
+
+  /* ==================== 2. 可自由拖曳的 3D 御守支架 ==================== */
+  #drag-rig {
+    position: relative;
+    will-change: transform;
+    cursor: grab;
+    z-index: 10;
+    margin-top: 28px;
+  }
+  #drag-rig.dragging {
+    cursor: grabbing;
+  }
+
+  /* 3D 傾斜與翻轉核心容器 */
+  #omamori-3d {
+    position: relative;
+    width: min(74vw, 316px);
+    aspect-ratio: 3 / 4.45;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  /* 動態懸浮立體柔光投影 */
+  #omamori-shadow {
+    position: absolute;
+    inset: 4% 6% 2%;
+    clip-path: var(--omamori-clip);
+    background: rgba(168, 72, 114, 0.32);
+    filter: blur(24px);
+    transform: translateZ(-42px) translateY(20px);
+    pointer-events: none;
+  }
+
+  /* ==================== 3. 二重叶結び (Double-Knot) 編織繩結與掛繩 ==================== */
+  .omamori-cord-assembly {
+    position: absolute;
+    top: -108px;
+    left: 50%;
+    width: 176px;
+    height: 138px;
+    transform: translateX(-50%) translateZ(6px);
+    pointer-events: none;
+    z-index: 25;
+    filter: drop-shadow(0 5px 8px rgba(145, 58, 96, 0.24));
+  }
+
+  /* ==================== 4. 透明御守保護袋 (Clear Protective Sleeve) ==================== */
+  .omamori-sleeve {
+    position: absolute;
+    inset: -11px -10px -12px -10px;
+    pointer-events: none;
+    transform: translateZ(4px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    z-index: 22;
+    clip-path: polygon(24.5% 0%, 75.5% 0%, 100% 15%, 100% 97%, 97% 100%, 3% 100%, 0% 97%, 0% 15%);
+    background: linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.48) 0%,
+      rgba(255, 255, 255, 0.12) 32%,
+      rgba(255, 255, 255, 0.02) 58%,
+      rgba(225, 242, 255, 0.32) 100%
+    );
+    box-shadow:
+      inset 0 0 0 2.5px rgba(255, 255, 255, 0.85),
+      inset 0 12px 24px rgba(255, 255, 255, 0.55),
+      inset 0 -10px 18px rgba(244, 169, 192, 0.25);
+  }
+  .omamori-sleeve::after {
+    content: "SAKURA NEKO • OMAMORI HOLDER";
+    position: absolute;
+    bottom: 3px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: "Space Mono", monospace;
+    font-size: 6.8px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: rgba(140, 56, 94, 0.45);
+  }
+  .omamori-sleeve.hidden {
+    opacity: 0;
+    transform: translateZ(4px) scale(1.04);
+  }
+
+  /* ==================== 5. 御守本體正反面共用結構 + 顆粒感與蕾絲滾邊 ==================== */
+  .omamori-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+    container-type: size;
+    clip-path: var(--omamori-clip);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75);
+  }
+
+  /* 頂部穿繩金屬雞眼扣環 (Eyelet Ring) */
+  .eyelet-ring {
+    position: absolute;
+    top: 15px;
+    left: 50%;
+    width: 18px;
+    height: 18px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff7fa 36%, transparent 40%),
+                conic-gradient(from 45deg, #fff6d6, #e6b86a, #fff9e6, #cfa052, #fff6d6);
+    box-shadow:
+      0 2px 5px rgba(122, 33, 80, 0.35),
+      inset 0 0 2px rgba(255, 255, 255, 0.9);
+    z-index: 19;
+    pointer-events: none;
+  }
+
+  /* 西陣織布紋 + SVG 細膩顆粒感 (Film & Fabric Grain) */
+  .fabric-grain-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+    opacity: 0.28;
+    mix-blend-mode: overlay;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.75) 0 1px, rgba(122,33,80,0.12) 1px 2.5px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.55) 0 1px, rgba(122,33,80,0.1) 1px 2.5px);
+  }
+  .noise-grain-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 16;
+    opacity: 0.22;
+    mix-blend-mode: soft-light;
+  }
+
+  /* 精緻復古雕花蕾絲內框與邊緣裝飾 */
+  .lace-frame-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 14;
+  }
+
+  /* 隨傾斜角度移動的珍珠絲綢光澤 */
+  .holo-glare {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 17;
+    mix-blend-mode: screen;
+    opacity: 0.58;
+    background: radial-gradient(
+      circle at var(--gx, 50%) var(--gy, 35%),
+      rgba(255, 255, 255, 0.65) 0%,
+      rgba(255, 224, 242, 0.26) 30%,
+      rgba(185, 225, 255, 0.14) 52%,
+      transparent 74%
+    );
+  }
+
+  /* ==================== 6. 正面設計：櫻花貓御守（桜 + ねこ守り / 隨機祝福語） ==================== */
+  #front-face {
+    background:
+      radial-gradient(circle at 50% 45%, #ffbfd3 0%, #f4a9c0 62%, #eb94b0 100%);
+    transform: rotateY(0deg);
+  }
+
+  /* 滿版精緻钩針花卉背景蕾絲層 */
+  .bg-crochet-lace {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.34;
+    mix-blend-mode: screen;
+  }
+
+  #poster-content {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    z-index: 3;
+  }
+  #poster-content > * {
+    position: absolute;
+  }
+
+  /* 底層蕾絲感大字「桜」 */
+  .lace-kanji {
+    width: 108cqw;
+    left: -4cqw;
+    top: calc(50cqh - 50cqw);
+    opacity: 0.42;
+    mix-blend-mode: soft-light;
+    -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 102%);
+    mask-image: radial-gradient(closest-side, #000 58%, transparent 102%);
+    z-index: 1;
+  }
+
+  /* 點陣直排文字「ねこ守り」與四組隨機祝福語 */
+  .t {
+    display: flex;
+    align-items: center;
+    filter: drop-shadow(1.1cqw 1.1cqw 0 var(--sh, #fff));
+    z-index: 6;
+  }
+  .c {
+    width: var(--s);
+    height: var(--s);
+    fill: var(--col, #7a2150);
+    opacity: 0;
+    animation: pop 0.7s cubic-bezier(0.3, 1.8, 0.5, 1) forwards;
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0) rotate(-28deg); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* 網點貓咪耳朵與笑眼面板 */
+  .panel {
+    width: 62cqw;
+    height: 27cqw;
+    background: rgba(255, 244, 248, 0.94);
+    border: 2px solid #ffffff;
+    border-radius: 6px;
+    box-shadow: 0 3px 10px rgba(168, 58, 99, 0.16);
+    z-index: 2;
+  }
+
+  /* 閃爍星星 */
+  .star {
+    fill: #ffffff;
+    animation: spin 2.4s ease-in-out infinite alternate;
+    z-index: 5;
+    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.8));
+  }
+  @keyframes spin {
+    from { rotate: -18deg; scale: 0.82; }
+    to { rotate: 18deg; scale: 1.12; }
+  }
+
+  /* 跳動白色像素貓咪 */
+  .cat {
+    fill: #fff9f5;
+    animation: hop 0.6s steps(2) infinite alternate;
+    filter: drop-shadow(0 2px 4px rgba(122, 33, 80, 0.25)) drop-shadow(0 0 2cqw #fff);
+    z-index: 7;
+  }
+  @keyframes hop {
+    to { translate: 0 -2cqw; }
+  }
+
+  /* 可愛貓掌肉球印記 */
+  .paw-print {
+    fill: #ffffff;
+    opacity: 0.78;
+    z-index: 4;
+    animation: pawPulse 3s ease-in-out infinite alternate;
+  }
+  @keyframes pawPulse {
+    from { transform: scale(0.92) rotate(-8deg); opacity: 0.62; }
+    to { transform: scale(1.06) rotate(6deg); opacity: 0.9; }
+  }
+
+  /* 搖曳櫻花與飄落花吹雪 */
+  .bloom {
+    animation: sway 5s ease-in-out infinite alternate;
+    z-index: 5;
+  }
+  @keyframes sway {
+    from { rotate: -10deg; }
+    to { rotate: 12deg; }
+  }
+  .petal {
+    top: -8cqh;
+    animation: fall linear infinite;
+    pointer-events: none;
+    z-index: 8;
+  }
+  @keyframes fall {
+    to { translate: -18cqw 115cqh; rotate: 420deg; }
+  }
+
+  /* 正面像素十字星芒與水鑽光點 */
+  .pixel-cross {
+    position: absolute;
+    pointer-events: none;
+    z-index: 9;
+    animation: crossTwinkle 2.2s ease-in-out infinite alternate;
+  }
+  @keyframes crossTwinkle {
+    0% { transform: scale(0.7); opacity: 0.55; }
+    100% { transform: scale(1.18); opacity: 1; }
+  }
+
+  /* ==================== 7. 背面設計：明亮丹寧櫻花郵戳 + 正中央おみくじ ==================== */
+  #back-face {
+    transform: rotateY(180deg);
+    /* 高明度清新丹寧藍漸層櫻花粉，明亮通透不暗沉 */
+    background:
+      radial-gradient(circle at 82% 16%, rgba(255, 240, 247, 0.75) 0%, transparent 45%),
+      radial-gradient(circle at 18% 88%, rgba(255, 214, 234, 0.85) 0%, transparent 52%),
+      linear-gradient(155deg, #5c92e8 0%, #7aaaf7 38%, #b3b9f2 66%, #f8b3d1 100%);
+    color: #ffffff;
+  }
+
+  .back-layout {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: 34px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 6;
+  }
+
+  /* 背面頂部：左側橫線郵戳資訊 + 右側雙環貓耳郵戳印章 */
+  .back-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 0 30px;
+  }
+
+  .post-meta {
+    width: 58%;
+    font-family: "Space Mono", "Huninn", monospace;
+    font-size: 9px;
+    line-height: 1.25;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(42, 74, 138, 0.32);
+  }
+  .post-meta-row {
+    padding: 3px 1px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .post-meta-row.zh {
+    font-family: "Huninn", sans-serif;
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .postmark-box {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    flex-shrink: 0;
+    margin-top: -6px;
+  }
+  .postmark-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 1px 3px rgba(36, 68, 128, 0.25));
+  }
+
+  /* ==================== 背面正中央（Dead-Center）：日本神籤 おみくじ ==================== */
+  .omikuji-center-wrap {
+    position: relative;
+    width: 100%;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: auto 0;
+  }
+
+  .omikuji-card {
+    width: 100%;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 245, 250, 0.94) 100%);
+    border: 2px solid #ffffff;
+    border-radius: 16px;
+    padding: 11px 12px 10px;
+    box-shadow:
+      0 10px 24px rgba(68, 92, 152, 0.24),
+      inset 0 0 0 1.5px rgba(244, 169, 192, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .omikuji-card:hover {
+    transform: scale(1.015);
+  }
+  .omikuji-card.shaking {
+    animation: omikujiShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+  @keyframes omikujiShake {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    20% { transform: rotate(-3.5deg) scale(1.03); }
+    40% { transform: rotate(3.5deg) scale(1.03); }
+    60% { transform: rotate(-2.5deg) scale(1.02); }
+    80% { transform: rotate(2.5deg) scale(1.02); }
+  }
+
+  .omikuji-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    border-bottom: 1px dashed rgba(217, 86, 131, 0.35);
+    padding-bottom: 6px;
+  }
+  .omikuji-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: "Noto Serif TC", serif;
+    font-size: 11.5px;
+    font-weight: 900;
+    color: #9c2454;
+    letter-spacing: 0.03em;
+  }
+  /* 背面抽籤按鈕：晴空丹寧藍過渡柔薰衣草紫至櫻花粉三色漸層 */
+  .omikuji-draw-btn {
+    pointer-events: auto;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-family: "Huninn", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(72, 42, 98, 0.28);
+    background: linear-gradient(135deg, #5c92e8 0%, #a98be6 50%, #f06d9c 100%);
+    box-shadow: 0 3px 10px rgba(124, 118, 212, 0.36);
+    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    white-space: nowrap;
+  }
+  .omikuji-draw-btn:hover {
+    filter: brightness(1.06);
+    box-shadow: 0 4px 12px rgba(240, 109, 156, 0.42);
+  }
+  .omikuji-draw-btn:active {
+    transform: scale(0.92);
+  }
+
+  .omikuji-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .omikuji-rank-pill {
+    display: inline-block;
+    padding: 2px 12px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffe3ee, #fff2c6, #ffe3ee);
+    border: 1px solid #f4a9c0;
+    font-family: "Noto Serif TC", serif;
+    font-size: 14px;
+    font-weight: 900;
+    color: #b82559;
+    letter-spacing: 0.08em;
+    box-shadow: 0 2px 6px rgba(217, 86, 131, 0.15);
+  }
+  .omikuji-verse {
+    font-size: 11.5px;
+    line-height: 1.42;
+    font-weight: 700;
+    color: #3b2038;
+    padding: 1px 2px;
+  }
+  .omikuji-subtags {
+    font-size: 9.8px;
+    font-weight: 700;
+    color: #8c4568;
+    background: rgba(255, 232, 241, 0.75);
+    padding: 2.5px 9px;
+    border-radius: 8px;
+  }
+
+  /* 背面底部：水鑽「Lucky」與水鑽小貓點綴 */
+  .back-bottom-gems {
+    position: relative;
+    width: 100%;
+    height: 62px;
+    margin-bottom: 2px;
+  }
+  .rhinestone-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 2px 4px rgba(56, 82, 145, 0.25));
+  }
+  .gem-dot {
+    fill: url(#gemGrad);
+    stroke: #ffffff;
+    stroke-width: 0.45;
+  }
+  .gem-sparkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gemFlash 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes gemFlash {
+    0% { opacity: 0.35; transform: scale(0.55) rotate(0deg); }
+    100% { opacity: 1; transform: scale(1.25) rotate(45deg); }
+  }
+
+  /* ==================== 8. 底部明亮毛玻璃懸浮控制列 ==================== */
+  .control-dock {
+    position: fixed;
+    bottom: max(14px, env(safe-area-inset-bottom, 14px));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.84);
+    border: 1px solid rgba(244, 169, 192, 0.65);
+    box-shadow: 0 10px 30px rgba(168, 72, 114, 0.18);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+  }
+  .ctrl-btn {
+    appearance: none;
+    border: 1px solid transparent;
+    background: rgba(244, 169, 192, 0.16);
+    color: #7a2150;
+    font-family: "Huninn", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.18s ease;
+  }
+  .ctrl-btn:hover {
+    background: rgba(244, 169, 192, 0.32);
+  }
+  .ctrl-btn:active {
+    transform: scale(0.94);
+  }
+  .ctrl-btn.primary {
+    background: linear-gradient(135deg, #f078a2, #c94777);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(201, 71, 119, 0.3);
+  }
+  .ctrl-btn.active {
+    border-color: #e67aa0;
+    background: rgba(244, 169, 192, 0.34);
+  }
+
+  @media (max-width: 430px) {
+    .ctrl-btn {
+      font-size: 11px;
+      padding: 6px 9px;
+    }
+    .hint-pill {
+      font-size: 11px;
+      padding: 5px 12px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .c, .star, .cat, .bloom, .petal, .bg-petal, .pixel-cross, .gem-sparkle, .paw-print {
+      animation: none !important;
+    }
+    .c { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+<main id="stage" aria-label="櫻花貓互動御守舞台">
+  <!-- 背景柔和花吹雪 -->
+  <div id="bg-petals" aria-hidden="true"></div>
+
+  <div class="hint-pill">拖曳移動 • 傾斜反光 • 點擊翻轉御守正反面</div>
+
+  <div id="drag-rig">
+    <div id="omamori-3d">
+      <div id="omamori-shadow"></div>
+
+      <!-- 傳統二重叶結び (Double-Knot) 櫻花粉與純白編織繩結 -->
+      <svg class="omamori-cord-assembly" viewBox="0 0 180 145" aria-hidden="true">
+        <defs>
+          <!-- 編織組紐質感漸層 -->
+          <linearGradient id="cordWhite" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#f2dce5"/>
+            <stop offset="35%" stop-color="#ffffff"/>
+            <stop offset="70%" stop-color="#ffeef5"/>
+            <stop offset="100%" stop-color="#e3c3d1"/>
+          </linearGradient>
+          <linearGradient id="cordPink" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ffbfd6"/>
+            <stop offset="50%" stop-color="#f28cb3"/>
+            <stop offset="100%" stop-color="#d45d8b"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 頂部掛繩環圈 -->
+        <path d="M90 105 C62 62, 58 14, 90 12 C122 14, 118 62, 90 105"
+              fill="none" stroke="url(#cordWhite)" stroke-width="7.5" stroke-linecap="round"/>
+        <path d="M90 105 C62 62, 58 14, 90 12 C122 14, 118 62, 90 105"
+              fill="none" stroke="#f4a9c0" stroke-width="1.6" stroke-dasharray="3 3" stroke-linecap="round"/>
+
+        <!-- 穿入御守頂部孔洞的垂墜雙繩 -->
+        <path d="M86 112 L88 134 M94 112 L92 134"
+              stroke="url(#cordWhite)" stroke-width="6.5" stroke-linecap="round"/>
+
+        <!-- 二重叶結び：左側雙層蝴蝶耳環 -->
+        <path d="M84 104 C50 84, 24 94, 34 114 C42 128, 68 120, 84 110"
+              fill="none" stroke="url(#cordWhite)" stroke-width="8" stroke-linecap="round"/>
+        <path d="M84 105 C56 91, 36 98, 43 112 C49 122, 70 116, 84 109"
+              fill="none" stroke="url(#cordPink)" stroke-width="3.2" stroke-linecap="round"/>
+
+        <!-- 二重叶結び：右側雙層蝴蝶耳環 -->
+        <path d="M96 104 C130 84, 156 94, 146 114 C138 128, 112 120, 96 110"
+              fill="none" stroke="url(#cordWhite)" stroke-width="8" stroke-linecap="round"/>
+        <path d="M96 105 C124 91, 144 98, 137 112 C131 122, 110 116, 96 109"
+              fill="none" stroke="url(#cordPink)" stroke-width="3.2" stroke-linecap="round"/>
+
+        <!-- 中央「口」字與「十」字叶結び繩結核心 -->
+        <rect x="79" y="96" width="22" height="20" rx="6" fill="url(#cordWhite)" stroke="#e6b8cc" stroke-width="1.2"/>
+        <path d="M90 96 L90 116 M79 106 L101 106" stroke="url(#cordPink)" stroke-width="3.4" stroke-linecap="round"/>
+        <circle cx="90" cy="106" r="2.6" fill="#fff"/>
+      </svg>
+
+      <!-- 透明御守保護袋 -->
+      <div id="omamori-sleeve" class="omamori-sleeve" aria-hidden="true"></div>
+
+      <!-- ==================== 御守正面：桜 ねこ守り ==================== -->
+      <section id="front-face" class="omamori-face" aria-label="桜 ねこ守り 櫻花貓御守正面">
+        <!-- 滿版細膩钩針花卉蕾絲背景 -->
+        <svg class="bg-crochet-lace" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <pattern id="floralLaceBg" width="60" height="60" patternUnits="userSpaceOnUse">
+              <g fill="none" stroke="#ffffff" stroke-width="1.1">
+                <!-- 花朵中心圓環 -->
+                <circle cx="30" cy="30" r="6"/>
+                <circle cx="30" cy="30" r="14" stroke-dasharray="2.5 2.5"/>
+                <!-- 六瓣蕾絲花瓣 -->
+                <circle cx="30" cy="14" r="7"/>
+                <circle cx="44" cy="22" r="7"/>
+                <circle cx="44" cy="38" r="7"/>
+                <circle cx="30" cy="46" r="7"/>
+                <circle cx="16" cy="38" r="7"/>
+                <circle cx="16" cy="22" r="7"/>
+                <!-- 網狀連接線 -->
+                <path d="M0 0 L16 22 M60 0 L44 22 M0 60 L16 38 M60 60 L44 38" stroke-dasharray="2 3"/>
+                <circle cx="0" cy="0" r="8"/>
+                <circle cx="60" cy="0" r="8"/>
+                <circle cx="0" cy="60" r="8"/>
+                <circle cx="60" cy="60" r="8"/>
+              </g>
+            </pattern>
+          </defs>
+          <rect width="300" height="450" fill="url(#floralLaceBg)"/>
+        </svg>
+
+        <!-- 動態櫻花貓與「桜」「ねこ守り」／隨機祝福語主視覺容器 -->
+        <div id="poster-content"></div>
+
+        <!-- 復古雕花蕾絲滾邊內框 -->
+        <svg class="lace-frame-svg" viewBox="0 0 300 445" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="78,8 222,8 292,72 292,426 286,437 14,437 8,426 8,72"
+                   fill="none" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="4 4" opacity="0.88"/>
+          <polygon points="82,14 218,14 286,75 286,422 281,431 19,431 14,422 14,75"
+                   fill="none" stroke="#ffffff" stroke-width="0.9" opacity="0.65"/>
+        </svg>
+
+        <!-- 頂部金屬雞眼環 -->
+        <div class="eyelet-ring" aria-hidden="true"></div>
+
+        <!-- 織布顆粒感疊加層 -->
+        <div class="fabric-grain-layer" aria-hidden="true"></div>
+        <svg class="noise-grain-svg" aria-hidden="true">
+          <filter id="grainFilterFront">
+            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/>
+            <feColorMatrix type="saturate" values="0"/>
+          </filter>
+          <rect width="100%" height="100%" filter="url(#grainFilterFront)"/>
+        </svg>
+
+        <div class="holo-glare" id="glare-front"></div>
+      </section>
+
+      <!-- ==================== 御守背面：明亮丹寧櫻花郵戳 + 正中央おみくじ ==================== -->
+      <section id="back-face" class="omamori-face" aria-label="櫻花貓御守背面與日本神籤おみくじ">
+        <!-- 背面柔光蕾絲紋理 -->
+        <svg class="bg-crochet-lace" style="opacity:0.22;" viewBox="0 0 300 450" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <rect width="300" height="450" fill="url(#floralLaceBg)"/>
+        </svg>
+
+        <div class="back-layout">
+          <!-- 頂部區域：左側橫線印刷欄 + 右側圓形貓耳郵戳 -->
+          <div class="back-top">
+            <div class="post-meta">
+              <div class="post-meta-row">SAKURA NEKO OMAMORI</div>
+              <div class="post-meta-row zh">萌萌的喵喵御守</div>
+              <div class="post-meta-row" id="open-date-row">NO. YYYY-MM-DD </div>
+            </div>
+
+            <div class="postmark-box" aria-hidden="true">
+              <svg class="postmark-svg" viewBox="0 0 120 120">
+                <g fill="#ffffff" opacity="0.94">
+                  <polygon points="14,18 16,23 21,23 17,26 18,31 14,28 10,31 11,26 7,23 12,23"/>
+                  <polygon points="102,16 104,21 109,21 105,24 106.5,29 102,26 97.5,29 99,24 95,21 100,21"/>
+                  <polygon points="20,86 22,91 27,91 23,94 24.5,99 20,96 15.5,99 17,94 13,91 18,91"/>
+                  <polygon points="98,95 100,100 105,100 101,103 102.5,108 98,105 93.5,108 95,103 91,100 96,100"/>
+                </g>
+                <g stroke="#ffffff" fill="none" opacity="0.95">
+                  <circle cx="66" cy="54" r="36" stroke-width="2.2" stroke-dasharray="68 4 38 3 45 4"/>
+                  <circle cx="66" cy="54" r="30.5" stroke-width="1.1" stroke-dasharray="14 3 22 3"/>
+                  <path d="M12 46 Q22 41 32 46 T52 46" stroke-width="1.6"/>
+                  <path d="M10 53 Q20 48 30 53 T50 53" stroke-width="1.6"/>
+                  <path d="M12 60 Q22 55 32 60 T52 60" stroke-width="1.6"/>
+                </g>
+                <g transform="translate(66,54)" fill="#ffffff" opacity="0.98">
+                  <path d="M-15 8 L-12 -11 L-3 -3 Q0 -5 3 -3 L12 -11 L15 8 Q0 14 -15 8 Z"/>
+                  <circle cx="-5" cy="2" r="1.8" fill="#5c92e8"/>
+                  <circle cx="5" cy="2" r="1.8" fill="#5c92e8"/>
+                  <path d="M-2 6 L2 6 L0 8.5 Z" fill="#f8b3d1"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- 正中央（Dead-Center）：日本神籤 おみくじ 抽取卡 -->
+          <div class="omikuji-center-wrap">
+            <div class="omikuji-card" id="omikuji-card" role="button" tabindex="0" aria-label="點擊抽取日本神籤おみくじ">
+              <div class="omikuji-header">
+                <span class="omikuji-title">⛩️滷肉神社𑁊^..^𑁊</span>
+                <button type="button" id="btn-fortune" class="omikuji-draw-btn">おみくじを引く💮</button>
+              </div>
+              <div class="omikuji-body" id="omikuji-body">
+                <span class="omikuji-rank-pill" id="omikuji-rank">【大大吉】</span>
+                <div class="omikuji-verse" id="omikuji-verse">櫻花吹雪落肩頭，好運與小確幸正朝你飛奔而來！</div>
+                <div class="omikuji-subtags" id="omikuji-tags">願望：心想事成｜開運物：草莓大福</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 底部區域：水鑽「Lucky」與水鑽像素貓咪 -->
+          <div class="back-bottom-gems" aria-hidden="true">
+            <svg id="rhinestone-canvas" class="rhinestone-svg" viewBox="0 0 260 85"></svg>
+          </div>
+        </div>
+
+        <!-- 背面蕾絲滾邊框 -->
+        <svg class="lace-frame-svg" viewBox="0 0 300 445" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points="78,8 222,8 292,72 292,426 286,437 14,437 8,426 8,72"
+                   fill="none" stroke="#ffffff" stroke-width="1.8" stroke-dasharray="4 4" opacity="0.88"/>
+        </svg>
+
+        <!-- 頂部金屬雞眼環 -->
+        <div class="eyelet-ring" aria-hidden="true"></div>
+
+        <!-- 織布顆粒感疊加層 -->
+        <div class="fabric-grain-layer" aria-hidden="true"></div>
+        <svg class="noise-grain-svg" aria-hidden="true">
+          <filter id="grainFilterBack">
+            <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch"/>
+            <feColorMatrix type="saturate" values="0"/>
+          </filter>
+          <rect width="100%" height="100%" filter="url(#grainFilterBack)"/>
+        </svg>
+
+        <div class="holo-glare" id="glare-back"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 底部懸浮控制列 -->
+  <nav class="control-dock" aria-label="御守互動控制列">
+    <button type="button" id="btn-flip" class="ctrl-btn primary">🔄 翻轉御守</button>
+    <button type="button" id="btn-fortune-dock" class="ctrl-btn">🧧 抽おみくじ</button>
+    <button type="button" id="btn-replay" class="ctrl-btn">🌸 重播動畫</button>
+    <button type="button" id="btn-sleeve" class="ctrl-btn active">🛡️ 透明保護袋</button>
+    <button type="button" id="btn-reset" class="ctrl-btn">🎯 重置位置</button>
+  </nav>
+</main>
+
+<script>
+(() => {
+  /* =========================================================================
+     0. 自動偵測打開網站當下的本地日期（NO. YYYY-MM-DD / OMAMORI）
+     ========================================================================= */
+  function updateOpenedDate() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const dateRow = document.getElementById("open-date-row");
+    if (dateRow) {
+      dateRow.textContent = `NO. ${yyyy}-${mm}-${dd} / OMAMORI`;
+    }
+  }
+
+  /* =========================================================================
+     1. 舞台背景柔光飄落櫻花瓣生成
+     ========================================================================= */
+  const bgPetals = document.getElementById("bg-petals");
+  const PETAL_PATH = "M50 50C22 40 18 14 38 4L50 15L62 4C82 14 78 40 50 50Z";
+  for (let i = 0; i < 18; i++) {
+    const left = (i * 19 + 5) % 100;
+    const size = 14 + (i % 4) * 5;
+    const dur = 10 + (i % 6) * 2.2;
+    const delay = -(i * 1.3);
+    const fill = i % 2 === 0 ? "#ffc2d8" : "#ffe3ee";
+    bgPetals.insertAdjacentHTML(
+      "beforeend",
+      `<svg class="bg-petal" viewBox="18 0 64 52" style="left:${left}vw;width:${size}px;animation-duration:${dur}s;animation-delay:${delay}s;">
+        <path d="${PETAL_PATH}" fill="${fill}"/>
+      </svg>`
+    );
+  }
+
+  /* =========================================================================
+     2. 御守正面生成：初次載入顯示「ねこ守り」，重播動畫後隨機切換四組祝福語
+     ========================================================================= */
+  const poster = document.getElementById("poster-content");
+  const frontFace = document.getElementById("front-face");
+  const FONT = '900 28px "Noto Serif JP", "Noto Serif TC", serif';
+  const KAI = '700 28px "LXGW WenKai TC", cursive';
+
+  const BLESSING_LIST = ["開運招福", "学業成就", "良縁祈願", "無病息災"];
+  let isInitialRender = true;
+  let lastBlessingIdx = -1;
+
+  function getFrontMainTitle() {
+    if (isInitialRender) {
+      isInitialRender = false;
+      return "ねこ守り";
+    }
+    let idx;
+    do {
+      idx = Math.floor(Math.random() * BLESSING_LIST.length);
+    } while (idx === lastBlessingIdx && BLESSING_LIST.length > 1);
+    lastBlessingIdx = idx;
+    return BLESSING_LIST[idx];
+  }
+  // 將每個文字轉為小畫布像素點陣圓點（加大至 36x36 留白畫布並降低門檻，避免明朝體細橫畫與邊緣筆畫被裁切）
+  function dotChar(ch, font) {
+    const SIZE = 36;
+    const c = document.createElement("canvas");
+    c.width = c.height = SIZE;
+    const g = c.getContext("2d");
+    g.font = font;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(ch, SIZE / 2, SIZE / 2);
+    const a = g.getImageData(0, 0, SIZE, SIZE).data;
+    let dots = "";
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        if (a[(y * SIZE + x) * 4 + 3] > 72) {
+          dots += `<circle cx="${x + 0.5}" cy="${y + 0.5}" r=".62"/>`;
+        }
+      }
+    }
+    return dots;
+  }
+
+  const CAT = [
+    "..............XXXX..",
+    ".............XX..XX.",
+    ".................XX.",
+    ".................XX.",
+    "..X...X.........XX..",
+    "..XX.XX........XX...",
+    "..XXXXX.......XX....",
+    "..X.X.XXXXXXXXXX....",
+    "..XXXXXXXXXXXXXX....",
+    "...XXXXXXXXXXXXX....",
+    ".....XXXXXXXXXXX....",
+    ".....XXXXXXXXXXX....",
+    ".....XX.XX..XX.XX...",
+    ".....XX.XX..XX.XX..."
+  ];
+
+  const panel = (css, art) =>
+    `<svg class="panel" style="${css}" viewBox="0 0 220 100" preserveAspectRatio="none" aria-hidden="true">${art}</svg>`;
+
+  function drawFrontOmamori() {
+    const activeTitle = getFrontMainTitle();
+    frontFace.setAttribute("aria-label", `桜 ${activeTitle} 櫻花貓御守正面`);
+
+    // 網點貓咪耳朵面板與微笑貓眼面板
+    const ears = `<defs><pattern id="dotPat" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.9" fill="#c64f7a"/></pattern></defs>
+      <path d="M10 100L35 8L92 55Q110 50 128 55L185 8L210 100Z" fill="url(#dotPat)"/>
+      <path d="M37 30L43 72L76 62ZM183 30L177 72L144 62Z" fill="#fff0f4"/>`;
+
+    const eyes = `<rect width="220" height="100" fill="url(#dotPat)" opacity=".28"/>
+      <path d="M30 48Q60 82 90 48M130 48Q160 82 190 48" fill="none" stroke="url(#dotPat)" stroke-width="15" stroke-linecap="round"/>
+      <path d="M100 76h20l-10 13Z" fill="#c64f7a"/>`;
+
+    let pix = "";
+    CAT.forEach((r, y) =>
+      [...r].forEach((v, x) => {
+        if (v === "X") pix += `<rect x="${x}" y="${y}" width="1.04" height="1.04"/>`;
+      })
+    );
+
+    poster.innerHTML =
+      panel("left:-2cqw;top:17cqh", ears) +
+      panel("right:-2cqw;top:43cqh", eyes) +
+      `<svg class="cat" viewBox="0 0 20 14" style="right:4cqw;top:72cqh;width:36cqw" aria-hidden="true">${pix}</svg>`;
+
+    // 底層蕾絲雕花大字「桜」
+    const T = (attr) =>
+      `<text x="100" y="108" text-anchor="middle" dominant-baseline="middle" font-family="'Noto Serif JP','Noto Serif TC',serif" font-weight="900" font-size="172" ${attr}>桜</text>`;
+    poster.insertAdjacentHTML(
+      "afterbegin",
+      `<svg class="lace-kanji" viewBox="0 0 200 200" aria-hidden="true">
+        <defs>
+          <pattern id="kanjiLace" width="10" height="10" patternUnits="userSpaceOnUse">
+            <g fill="none" stroke="#fff" stroke-width=".95">
+              <circle cx="5" cy="5" r="3.6"/>
+              <circle cx="0" cy="0" r="3.6"/>
+              <circle cx="10" cy="0" r="3.6"/>
+              <circle cx="0" cy="10" r="3.6"/>
+              <circle cx="10" cy="10" r="3.6"/>
+            </g>
+            <circle cx="5" cy="5" r="1.1" fill="#fff"/>
+          </pattern>
+        </defs>
+        ${T('fill="none" stroke="#fff" stroke-width="3.8" stroke-linecap="round" stroke-dasharray="0 6"')}
+        ${T('fill="url(#kanjiLace)" stroke="#fff" stroke-width=".6"')}
+      </svg>`
+    );
+
+    // 可愛貓咪肉球印記點綴
+    const pawSVG = (x, y, s, rot, delay) =>
+      `<svg class="paw-print" viewBox="0 0 40 40" style="left:${x}cqw;top:${y}cqh;width:${s}cqw;transform:rotate(${rot}deg);animation-delay:${delay}s" aria-hidden="true">
+        <ellipse cx="20" cy="25" rx="8" ry="6.5"/>
+        <circle cx="10" cy="15" r="3.4"/>
+        <circle cx="16.5" cy="11" r="3.4"/>
+        <circle cx="23.5" cy="11" r="3.4"/>
+        <circle cx="30" cy="15" r="3.4"/>
+      </svg>`;
+    poster.insertAdjacentHTML("beforeend", pawSVG(12, 74, 12, -16, 0.2));
+    poster.insertAdjacentHTML("beforeend", pawSVG(75, 22, 10, 18, 0.9));
+
+    // 閃爍五角星
+    [
+      [74, 9, 11],
+      [7, 45, 13],
+      [84, 34, 8.5],
+      [8, 63, 9],
+      [85, 64, 12]
+    ].forEach(([x, y, s], i) =>
+      poster.insertAdjacentHTML(
+        "beforeend",
+        `<svg class="star" viewBox="0 0 100 100" style="left:${x}cqw;top:${y}cqh;width:${s}cqw;animation-delay:${-i * 0.5}s" aria-hidden="true"><path d="M50 3L62 36L97 38L70 60L79 95L50 75L21 95L30 60L3 38L38 36Z"/></svg>`
+      )
+    );
+
+    // 像素十字閃光
+    [
+      [19, 13, 16, 0.1],
+      [81, 79, 18, 0.8],
+      [25, 86, 13, 1.4]
+    ].forEach(([x, y, px, delay]) =>
+      poster.insertAdjacentHTML(
+        "beforeend",
+        `<svg class="pixel-cross" viewBox="0 0 5 5" style="left:${x}cqw;top:${y}cqh;width:${px}px;height:${px}px;animation-delay:${delay}s" aria-hidden="true">
+          <path d="M2 0h1v2h2v1H3v2H2V3H0V2h2z" fill="#ffffff"/>
+        </svg>`
+      )
+    );
+
+    // 盛開五瓣櫻花
+    const flower = [0, 72, 144, 216, 288].map((r) => `<path d="${PETAL_PATH}" transform="rotate(${r} 50 50)"/>`).join("");
+    [
+      [-6, 3, 30, "#ffd6e2"],
+      [78, 5, 22, "#fff0f4"],
+      [-8, 47, 20, "#fff0f4"],
+      [77, 57, 26, "#ffd6e2"],
+      [83, 88, 22, "#ffd6e2"],
+      [4, 87, 20, "#fff0f4"]
+    ].forEach(([x, y, w, col], i) =>
+      poster.insertAdjacentHTML(
+        "beforeend",
+        `<svg class="bloom" viewBox="0 0 100 100" aria-hidden="true" style="left:${x}cqw;top:${y}cqh;width:${w}cqw;animation-delay:${-i}s">
+          <g fill="${col}">${flower}</g>
+          <circle cx="50" cy="50" r="7" fill="#e0567f"/>
+          <path d="M50 50L38 34M50 50L64 36M50 50L66 60M50 50L48 70M50 50L32 56" stroke="#e0567f" stroke-width="1.5"/>
+        </svg>`
+      )
+    );
+
+    // 飄落花吹雪花瓣
+    for (let i = 0; i < 15; i++) {
+      poster.insertAdjacentHTML(
+        "beforeend",
+        `<svg class="petal" viewBox="18 0 64 52" aria-hidden="true" style="left:${(i * 37) % 110}cqw;width:${3 + (i % 4)}cqw;animation-duration:${7 + (i % 5)}s;animation-delay:${-i * 0.8}s">
+          <path d="${PETAL_PATH}" fill="${i % 2 ? "#fff0f4" : "#ffd0de"}"/>
+        </svg>`
+      );
+    }
+
+    // 直排點陣核心標題（初次為「ねこ守り」，重播後隨機為「開運招福 / 学業成就 / 良縁祈願 / 無病息災」）
+    let d = 0.18;
+    const text = (str, css, size, font = FONT) => {
+      poster.insertAdjacentHTML(
+        "beforeend",
+        `<div class="t" aria-hidden="true" style="${css};--s:${size}cqw">${[...str]
+          .map(
+            (ch) =>
+              `<svg class="c" viewBox="0 0 36 36" style="animation-delay:${(d += 0.13)}s">${dotChar(ch, font)}</svg>`
+          )
+          .join("")}</div>`
+      );
+    };
+
+    text(activeTitle, "left:37cqw;top:11cqh;flex-direction:column;gap:0.4cqh;--col:#7a2150;--sh:#ffffff", 26, FONT);
+  }
+
+  /* =========================================================================
+     3. 背面底部水鑽「Lucky」與水鑽小貓點陣生成
+     ========================================================================= */
+  function buildBackRhinestones() {
+    const svg = document.getElementById("rhinestone-canvas");
+    const defs = `
+      <defs>
+        <radialGradient id="gemGrad" cx="35%" cy="32%" r="65%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="45%" stop-color="#eaf3ff"/>
+          <stop offset="80%" stop-color="#9cb4d8"/>
+          <stop offset="100%" stop-color="#4e6385"/>
+        </radialGradient>
+      </defs>
+    `;
+
+    // 緊湊精緻的底部草寫「Lucky」路徑
+    const cursivePaths = [
+      // L
+      "M 38 14 C 28 14, 18 26, 20 39 C 22 50, 34 47, 42 37 C 48 28, 52 16, 44 13 C 36 10, 28 32, 18 55 C 14 66, 10 74, 21 75 C 32 76, 44 67, 54 58",
+      // u
+      "M 60 54 L 57 67 C 56 72, 62 73, 68 67 L 73 54 L 70 68 C 69 72, 74 72, 79 68",
+      // c
+      "M 96 56 C 88 53, 82 59, 83 67 C 84 73, 92 73, 99 68",
+      // k
+      "M 108 35 L 102 71 M 116 54 L 105 63 L 115 71",
+      // y
+      "M 124 55 L 122 67 C 122 72, 129 72, 134 66 L 137 55 L 131 78 C 129 84, 120 85, 118 80"
+    ];
+
+    let gemsHTML = defs;
+    const tempPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    let gemIndex = 0;
+
+    cursivePaths.forEach((dStr) => {
+      tempPath.setAttribute("d", dStr);
+      const total = tempPath.getTotalLength();
+      const step = 5.4;
+      for (let dist = 0; dist <= total; dist += step) {
+        const pt = tempPath.getPointAtLength(dist);
+        gemsHTML += `<circle class="gem-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="2.3"/>`;
+        if (gemIndex % 8 === 2) {
+          gemsHTML += `
+            <g class="gem-sparkle" style="animation-delay:${(gemIndex * 0.21) % 2.4}s" transform="translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})">
+              <path d="M0 -6 L1 -1 L6 0 L1 1 L0 6 L-1 1 L-6 0 L-1 -1 Z" fill="#ffffff"/>
+            </g>`;
+        }
+        gemIndex++;
+      }
+    });
+
+    // 右側水鑽像素小貓剪影
+    const miniCat = [
+      ".X.....X.",
+      ".XX...XX.",
+      ".XXXXXXX.",
+      "XX.XXX.XX",
+      ".XXXXXXX.",
+      "XX..X..XX",
+      ".XXXXXXX.",
+      ".X.X..X."
+    ];
+    miniCat.forEach((row, rIdx) => {
+      [...row].forEach((cell, cIdx) => {
+        if (cell === "X") {
+          const cx = 178 + cIdx * 6.8;
+          const cy = 28 + rIdx * 6.8;
+          gemsHTML += `<circle class="gem-dot" cx="${cx}" cy="${cy}" r="2.45"/>`;
+          if ((rIdx + cIdx) % 7 === 0) {
+            gemsHTML += `
+              <g class="gem-sparkle" style="animation-delay:${rIdx * 0.3}s" transform="translate(${cx}, ${cy})">
+                <path d="M0 -6 L1 -1 L6 0 L1 1 L0 6 L-1 1 L-6 0 L-1 -1 Z" fill="#fff"/>
+              </g>`;
+          }
+        }
+      });
+    });
+
+    svg.innerHTML = gemsHTML;
+  }
+
+  /* =========================================================================
+     4. 日本神籤（おみくじ）抽取互動邏輯
+     ========================================================================= */
+  const omikujiList = [
+    {
+      rank: "【大大吉】",
+      verse: "櫻花吹雪落肩頭，好運與小確幸正朝你飛奔而來！",
+      tags: "願望：心想事成｜開運物：草莓大福"
+    },
+    {
+      rank: "【中吉】",
+      verse: "努力不會白費，考試前記得好好準備，相信尼~",
+      tags: "學業：班排第一｜開運物：水潤餅"
+    },
+    {
+      rank: "【大吉】",
+      verse: "招財貓舉起雙手啦！意想不到的驚喜與貴人就在身邊。",
+      tags: "戀愛：甜如蜜桃｜開運色：櫻花粉"
+    },
+    {
+      rank: "【吉】",
+      verse: "最近別把自己逼得太緊，吃好、睡好就是最棒的開運方法呦",
+      tags: "招福：平安健康｜開運色：紫色"
+    },
+    {
+      rank: "【大吉】",
+      verse: "如果最近有點迷惘也沒關係，重新整理方向也是一種進步。",
+      tags: "狀態：重新開始｜開運物：黑糖牛奶麻糬"
+    },
+    {
+      rank: "【吉】",
+      verse: "最近別把自己逼得太緊，吃好、睡好就是最棒的開運方法呦",
+      tags: "友誼：BFF！｜開運人：417室友><"
+    },
+    {
+      rank: "【中吉】",
+      verse: "遇見三花貓的吉兆！今天適合買份喜歡的甜點犒賞自己。",
+      tags: "學業工作：靈感湧現｜開運物：抹茶拿鐵"
+    },
+    {
+      rank: "【大吉】",
+      verse: "微風輕拂花瓣舞，人際與好心情如同滿開櫻花般燦爛！",
+      tags: "旅行：一路順風｜開運方位：東南方"
+    },
+    {
+      rank: "【小吉】",
+      verse: "今天適合買一杯喜歡的飲料，偶爾也要犒賞自己。",
+      tags: "財運：小心荷包｜開運物：珍珠奶茶"
+    },
+    {
+      rank: "【大吉】",
+      verse: "三花貓咪經過你的身邊，代表今天會有意想不到的好事發生！",
+      tags: "人緣：人氣上升｜開運物：貓掌吊飾"
+    },
+    {
+      rank: "【吉】",
+      verse: "ねこ守り貼身守護中！掛心的事情將迎刃而解。",
+      tags: "健康：元氣滿滿｜開運物：蕾絲手帕"
+    },
+    {
+      rank: "【小吉】",
+      verse: "放慢腳步抬頭看看天空，溫柔的好事正在悄悄發芽。",
+      tags: "財運：小有進帳｜開運物：貓咪肉球"
+    },
+    {
+      rank: "【吉】",
+      verse: "別急著追趕別人的腳步，你有自己的時時區，慢慢來也能抵達目的地。",
+      tags: "願望：心情平靜｜開運物：滷肉的北極熊玩偶"
+    },
+    {
+      rank: "【大吉】",
+      verse: "星芒與花瓣同時閃耀！現在許下的心願特別容易實現。",
+      tags: "願望：必定達成｜開運色：晴空丹寧藍"
+    },
+    {
+      rank: "【中吉】",
+      verse: "晴空萬里好時光，與重要的人分享快樂會讓好運加倍！",
+      tags: "人際：相談甚歡｜開運物：櫻花煎茶"
+    },
+    {
+      rank: "【吉】",
+      verse: "最近要好好照顧自己，放下煩惱，今晚也要睡個好覺。",
+      tags: "狀態：好眠安穩｜開運物：月亮"
+    },
+    {
+      rank: "【末吉】",
+      verse: "滷肉ㄢ給你一百次加油打氣！",
+      tags: "神祕小籤：慢慢來就好｜開運物：睡覺"
+    },
+    {
+      rank: "【吉拿棒】",
+      verse: "我想去Costco了",
+      tags: "狀態：好餓222｜開運物：犒賞自己大吃一頓"
+    },
+    {
+      rank: "【吉娃娃】",
+      verse: "嗷嗷嗷嗷嗷嗷",
+      tags: "願望：學分的狗哇｜開運狗：牛排、巧巧、九媽、芭樂"
+    },
+    {
+      rank: "【聖誕節快樂🎄】",
+      verse: "麋鹿今天不迷路，聖誕老人不加班，至於你的好運嘛...聖誕節快樂就對了！",
+      tags: "願望：天天放假｜開運物：聖誕襪"
+    }
+    
+  ];
+
+  let currentFortuneIdx = 0;
+  const omikujiCard = document.getElementById("omikuji-card");
+  const btnFortune = document.getElementById("btn-fortune");
+  const omikujiBody = document.getElementById("omikuji-body");
+  const omikujiRank = document.getElementById("omikuji-rank");
+  const omikujiVerse = document.getElementById("omikuji-verse");
+  const omikujiTags = document.getElementById("omikuji-tags");
+
+  function drawOmikuji() {
+    let nextIdx;
+    do {
+      nextIdx = Math.floor(Math.random() * omikujiList.length);
+    } while (nextIdx === currentFortuneIdx);
+    currentFortuneIdx = nextIdx;
+
+    // 觸發神籤筒搖晃動畫
+    omikujiCard.classList.remove("shaking");
+    void omikujiCard.offsetWidth;
+    omikujiCard.classList.add("shaking");
+
+    omikujiBody.style.opacity = "0";
+    omikujiBody.style.transform = "translateY(4px)";
+
+    setTimeout(() => {
+      const item = omikujiList[currentFortuneIdx];
+      omikujiRank.textContent = item.rank;
+      omikujiVerse.textContent = item.verse;
+      omikujiTags.textContent = item.tags;
+      omikujiBody.style.opacity = "1";
+      omikujiBody.style.transform = "translateY(0)";
+    }, 180);
+  }
+
+  ["pointerdown", "pointerup", "touchstart", "touchend"].forEach((evt) => {
+    omikujiCard.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
+    btnFortune.addEventListener(evt, (e) => e.stopPropagation(), { passive: true });
+  });
+
+  btnFortune.addEventListener("click", (e) => {
+    e.stopPropagation();
+    drawOmikuji();
+  });
+
+  omikujiCard.addEventListener("click", (e) => {
+    e.stopPropagation();
+    drawOmikuji();
+  });
+
+  /* =========================================================================
+     5. 3D 物理拖曳、傾斜反光與翻面互動控制
+     ========================================================================= */
+  const stage = document.getElementById("stage");
+  const dragRig = document.getElementById("drag-rig");
+  const omamori3d = document.getElementById("omamori-3d");
+  const shadow = document.getElementById("omamori-shadow");
+  const sleeve = document.getElementById("omamori-sleeve");
+  const glareFront = document.getElementById("glare-front");
+  const glareBack = document.getElementById("glare-back");
+
+  const state = {
+    posX: 0,
+    posY: 0,
+    targetPosX: 0,
+    targetPosY: 0,
+    tiltX: 0,
+    tiltY: 0,
+    targetTiltX: 0,
+    targetTiltY: 0,
+    flipAngle: 0,
+    targetFlipAngle: 0,
+    isFlipped: false,
+    isDragging: false,
+    dragStartX: 0,
+    dragStartY: 0,
+    originPosX: 0,
+    originPosY: 0,
+    movedDistance: 0,
+    sleeveOn: true
+  };
+
+  function updateGlare(normX, normY) {
+    const gx = Math.max(0, Math.min(100, 50 + normX * 48));
+    const gy = Math.max(0, Math.min(100, 50 + normY * 48));
+    glareFront.style.setProperty("--gx", `${gx.toFixed(1)}%`);
+    glareFront.style.setProperty("--gy", `${gy.toFixed(1)}%`);
+    glareBack.style.setProperty("--gx", `${(100 - gx).toFixed(1)}%`);
+    glareBack.style.setProperty("--gy", `${gy.toFixed(1)}%`);
+  }
+
+  dragRig.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("#omikuji-card")) return;
+
+    state.isDragging = true;
+    state.movedDistance = 0;
+    state.dragStartX = e.clientX;
+    state.dragStartY = e.clientY;
+    state.originPosX = state.targetPosX;
+    state.originPosY = state.targetPosY;
+
+    dragRig.classList.add("dragging");
+    dragRig.setPointerCapture(e.pointerId);
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    const rect = omamori3d.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    if (state.isDragging) {
+      const dx = e.clientX - state.dragStartX;
+      const dy = e.clientY - state.dragStartY;
+      state.movedDistance = Math.hypot(dx, dy);
+
+      const maxX = window.innerWidth * 0.4;
+      const maxY = window.innerHeight * 0.34;
+      state.targetPosX = Math.max(-maxX, Math.min(maxX, state.originPosX + dx));
+      state.targetPosY = Math.max(-maxY, Math.min(maxY, state.originPosY + dy));
+
+      state.targetTiltY = Math.max(-22, Math.min(22, dx * 0.12));
+      state.targetTiltX = Math.max(-22, Math.min(22, -dy * 0.12));
+      updateGlare(state.targetTiltY / 22, -state.targetTiltX / 22);
+    } else {
+      const normX = Math.max(-1, Math.min(1, (e.clientX - centerX) / (rect.width * 0.85)));
+      const normY = Math.max(-1, Math.min(1, (e.clientY - centerY) / (rect.height * 0.85)));
+      state.targetTiltY = normX * 18;
+      state.targetTiltX = -normY * 18;
+      updateGlare(normX, normY);
+    }
+  });
+
+  dragRig.addEventListener("pointerup", (e) => {
+    if (!state.isDragging) return;
+    state.isDragging = false;
+    dragRig.classList.remove("dragging");
+
+    if (state.movedDistance < 7 && !e.target.closest("#omikuji-card")) {
+      flipOmamori();
+    } else {
+      state.targetTiltX = 0;
+      state.targetTiltY = 0;
+    }
+  });
+
+  dragRig.addEventListener("pointercancel", () => {
+    state.isDragging = false;
+    dragRig.classList.remove("dragging");
+    state.targetTiltX = 0;
+    state.targetTiltY = 0;
+  });
+
+  window.addEventListener("mouseleave", () => {
+    if (!state.isDragging) {
+      state.targetTiltX = 0;
+      state.targetTiltY = 0;
+      updateGlare(0, 0);
+    }
+  });
+
+  stage.addEventListener("dblclick", (e) => {
+    if (e.target === stage || e.target === bgPetals) {
+      resetPosition();
+    }
+  });
+
+  function flipOmamori() {
+    state.isFlipped = !state.isFlipped;
+    state.targetFlipAngle = state.isFlipped ? 180 : 0;
+  }
+
+  function resetPosition() {
+    state.targetPosX = 0;
+    state.targetPosY = 0;
+    state.targetTiltX = 0;
+    state.targetTiltY = 0;
+    updateGlare(0, 0);
+  }
+
+  function animateLoop() {
+    state.posX += (state.targetPosX - state.posX) * 0.14;
+    state.posY += (state.targetPosY - state.posY) * 0.14;
+    state.tiltX += (state.targetTiltX - state.tiltX) * 0.12;
+    state.tiltY += (state.targetTiltY - state.tiltY) * 0.12;
+    state.flipAngle += (state.targetFlipAngle - state.flipAngle) * 0.11;
+
+    dragRig.style.transform = `translate3d(${state.posX.toFixed(2)}px, ${state.posY.toFixed(2)}px, 0)`;
+
+    const liftZ = state.isDragging ? 24 : 0;
+    omamori3d.style.transform = `translateZ(${liftZ}px) rotateX(${state.tiltX.toFixed(2)}deg) rotateY(${(state.tiltY + state.flipAngle).toFixed(2)}deg)`;
+
+    shadow.style.transform = `translateZ(-42px) translate(${(-state.tiltY * 0.85).toFixed(1)}px, ${(20 + state.tiltX * 0.85).toFixed(1)}px)`;
+
+    requestAnimationFrame(animateLoop);
+  }
+
+  /* =========================================================================
+     6. 底部控制按鈕綁定
+     ========================================================================= */
+  document.getElementById("btn-flip").addEventListener("click", flipOmamori);
+
+  document.getElementById("btn-fortune-dock").addEventListener("click", () => {
+    if (!state.isFlipped) {
+      flipOmamori();
+      setTimeout(drawOmikuji, 320);
+    } else {
+      drawOmikuji();
+    }
+  });
+
+  document.getElementById("btn-replay").addEventListener("click", () => {
+    if (state.isFlipped) {
+      flipOmamori();
+    }
+    drawFrontOmamori();
+  });
+
+  const btnSleeve = document.getElementById("btn-sleeve");
+  btnSleeve.addEventListener("click", () => {
+    state.sleeveOn = !state.sleeveOn;
+    sleeve.classList.toggle("hidden", !state.sleeveOn);
+    btnSleeve.classList.toggle("active", state.sleeveOn);
+  });
+
+  document.getElementById("btn-reset").addEventListener("click", resetPosition);
+
+  /* =========================================================================
+     7. 初始化啟動
+     ========================================================================= */
+  updateOpenedDate();
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) updateOpenedDate();
+  });
+
+  buildBackRhinestones();
+  Promise.all([
+    document.fonts.ready,
+    ...[FONT, KAI].map((f) => document.fonts.load(f, "桜ねこ守り開運招福学業成就良縁祈願無病息災"))
+  ]).then(drawFrontOmamori, drawFrontOmamori);
+
+  window.onload = () => {
+    animateLoop();
+  };
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"480c9d8468c44ad3bed3c74fbcc6d6f3","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
